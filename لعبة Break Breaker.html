@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Break Breaker - لعبة تحطيم الطوب</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    /* إعادة ضبط أساسية وتنسيق عام مستوحى من تصاميم Glassmorphism الحديثة */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    :root {
+      --bg-dark: #070b14;
+      --bg-card: rgba(17, 25, 40, 0.78);
+      --border-glass: rgba(255, 255, 255, 0.12);
+      --accent-cyan: #00f0ff;
+      --accent-blue: #3b82f6;
+      --accent-purple: #a855f7;
+      --accent-pink: #ec4899;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    body {
+      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 50% 0%, #16223b 0%, var(--bg-dark) 75%);
+      color: var(--text-main);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      overflow: hidden;
+    }
+
+    /* الحاوية الرئيسية المتجاوبة */
+    .game-wrapper {
+      width: 100%;
+      max-width: 780px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-items: center;
+    }
+
+    /* الشريط العلوي للإحصائيات */
+    .hud-bar {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-card);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-glass);
+      border-radius: 18px;
+      padding: 10px 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .stat-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .stat-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      padding: 5px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .stat-label {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .stat-value {
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: var(--accent-cyan);
+      min-width: 24px;
+      text-align: center;
+    }
+
+    .lives-hearts {
+      color: #f43f5e;
+      letter-spacing: 2px;
+      font-size: 1.05rem;
+    }
+
+    /* أزرار التحكم العلوية السريعة */
+    .top-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border-glass);
+      color: var(--text-main);
+      border-radius: 12px;
+      padding: 7px 12px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .icon-btn:hover {
+      background: rgba(59, 130, 246, 0.25);
+      border-color: var(--accent-cyan);
+      transform: translateY(-1px);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* إطار لوحة اللعب */
+    .canvas-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      max-height: 64dvh;
+      background: linear-gradient(180deg, rgba(11, 18, 32, 0.95) 0%, rgba(6, 10, 19, 0.98) 100%);
+      border-radius: 22px;
+      border: 1.5px solid rgba(0, 240, 255, 0.25);
+      box-shadow: 0 0 35px rgba(0, 240, 255, 0.12), inset 0 0 25px rgba(0, 0, 0, 0.7);
+      overflow: hidden;
+    }
+
+    @media (max-width: 600px) {
+      .canvas-container {
+        aspect-ratio: 3 / 4;
+        max-height: 60dvh;
+      }
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    /* شاشات التراكب (البداية، الفوز، الخسارة، الإيقاف المؤقت) */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(7, 11, 20, 0.82);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      z-index: 10;
+      transition: opacity 0.25s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .game-title {
+      font-size: clamp(1.8rem, 5vw, 2.7rem);
+      font-weight: 900;
+      background: linear-gradient(135deg, #00f0ff, #60a5fa, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 8px;
+      text-shadow: 0 4px 24px rgba(0, 240, 255, 0.25);
+    }
+
+    .overlay-subtitle {
+      color: var(--text-muted);
+      font-size: clamp(0.9rem, 2.5vw, 1.05rem);
+      max-width: 440px;
+      line-height: 1.6;
+      margin-bottom: 20px;
+    }
+
+    .controls-guide {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .key-badge {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(0, 240, 255, 0.3);
+      border-radius: 12px;
+      padding: 6px 14px;
+      font-size: 0.85rem;
+      color: #e2e8f0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .key-cap {
+      background: linear-gradient(180deg, #1e293b, #0f172a);
+      border: 1px solid #475569;
+      border-bottom-width: 3px;
+      color: var(--accent-cyan);
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 7px;
+      font-family: monospace;
+      font-size: 0.95rem;
+    }
+
+    /* زر التشغيل الرئيسي بتصميم بارز */
+    .primary-btn {
+      background: linear-gradient(135deg, #0284c7, #2563eb, #7c3aed);
+      color: #fff;
+      border: none;
+      border-radius: 16px;
+      padding: 14px 36px;
+      font-family: inherit;
+      font-size: 1.15rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 8px 25px rgba(37, 99, 235, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .primary-btn:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 12px 30px rgba(0, 240, 255, 0.45);
+    }
+
+    .primary-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* شريط التحكم السفلي للمس ولوحة المفاتيح (خارج الكانفاس) */
+    .bottom-controls {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .pad-btn {
+      background: linear-gradient(180deg, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.95));
+      border: 1.5px solid rgba(0, 240, 255, 0.3);
+      border-bottom: 4px solid rgba(0, 240, 255, 0.5);
+      color: var(--text-main);
+      border-radius: 18px;
+      padding: 14px 18px;
+      font-family: inherit;
+      font-size: 1.05rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+      transition: all 0.1s ease;
+    }
+
+    .pad-btn:active, .pad-btn.active-press {
+      transform: translateY(2px);
+      border-bottom-width: 2px;
+      background: rgba(0, 240, 255, 0.18);
+      border-color: var(--accent-cyan);
+    }
+
+    .touch-hint {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 0 6px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="game-wrapper">
+    <!-- الشريط العلوي للإحصائيات -->
+    <header class="hud-bar">
+      <div class="stat-group">
+        <div class="stat-box">
+          <span class="stat-label">النقاط:</span>
+          <span class="stat-value" id="scoreVal">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">المستوى:</span>
+          <span class="stat-value" id="levelVal">1</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">المحاولات:</span>
+          <span class="lives-hearts" id="livesVal">❤️❤️❤️</span>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button class="icon-btn" id="soundBtn" title="تشغيل/كتم الصوت">🔊</button>
+        <button class="icon-btn" id="pauseBtn" title="إيقاف مؤقت">⏸️</button>
+      </div>
+    </header>
+
+    <!-- منطقة اللعب الرئيسية -->
+    <main class="canvas-container" id="canvasContainer">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- شاشة البداية / النهاية -->
+      <div class="overlay" id="gameOverlay">
+        <h1 class="game-title" id="overlayTitle">BREAK BREAKER</h1>
+        <p class="overlay-subtitle" id="overlayDesc">
+          حطّم جميع قوالب الطاقة وتجنّب سقوط الكرة! التقط التعزيزات للحصول على مضرب أعرض أو كرات إضافية.
+        </p>
+
+        <div class="controls-guide">
+          <div class="key-badge">
+            <span>يمين:</span>
+            <span class="key-cap">R</span>
+          </div>
+          <div class="key-badge">
+            <span>يسار:</span>
+            <span class="key-cap">L</span>
+          </div>
+          <div class="key-badge">
+            <span>الجوال والتابلت:</span>
+            <strong>اسحب بإصبعك أو استخدم الأزرار</strong>
+          </div>
+        </div>
+
+        <button class="primary-btn" id="startBtn">ابدأ اللعب</button>
+      </div>
+    </main>
+
+    <!-- أزرار التحكم السفلية خارج إطار اللعبة -->
+    <footer class="bottom-controls">
+      <!-- في الواجهة العربية RTL، الزر الأول يظهر على اليمين والثالث على اليسار -->
+      <button class="pad-btn" id="btnRight" aria-label="تحرك لليمين">
+        <span>يمين</span>
+        <span class="key-cap">R</span>
+      </button>
+
+      <div class="touch-hint">اسحب على الشاشة<br>أو اضغط L / R</div>
+
+      <button class="pad-btn" id="btnLeft" aria-label="تحرك لليسار">
+        <span class="key-cap">L</span>
+        <span>يسار</span>
+      </button>
+    </footer>
+  </div>
+
+  <script>
+    /**
+     * لعبة Break Breaker متكاملة بـ HTML5 Canvas + Web Audio API
+     * تدعم اللمس والسحب للأجهزة اللوحية والجوال، وأزرار R (يمين) و L (يسار) للابتوب.
+     */
+    (function () {
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const container = document.getElementById('canvasContainer');
+
+      // عناصر واجهة المستخدم
+      const scoreVal = document.getElementById('scoreVal');
+      const levelVal = document.getElementById('levelVal');
+      const livesVal = document.getElementById('livesVal');
+      const gameOverlay = document.getElementById('gameOverlay');
+      const overlayTitle = document.getElementById('overlayTitle');
+      const overlayDesc = document.getElementById('overlayDesc');
+      const startBtn = document.getElementById('startBtn');
+      const soundBtn = document.getElementById('soundBtn');
+      const pauseBtn = document.getElementById('pauseBtn');
+      const btnRight = document.getElementById('btnRight');
+      const btnLeft = document.getElementById('btnLeft');
+
+      // نظام الصوت المدمج (بدون ملفات خارجية)
+      let audioCtx = null;
+      let isMuted = false;
+
+      function initAudio() {
+        if (!audioCtx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) audioCtx = new AudioContext();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+      }
+
+      function playTone(freq, type = 'sine', duration = 0.09, volume = 0.12) {
+        if (isMuted || !audioCtx) return;
+        try {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + duration);
+        } catch (e) {
+          // تجاهل أخطاء الصوت إن لم يتفاعل المستخدم بعد
+        }
+      }
+
+      // حالة اللعبة والمتغيرات الأساسية
+      let width = 800;
+      let height = 600;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      let gameState = 'MENU'; // MENU, PLAYING, PAUSED, GAMEOVER, VICTORY
+      let score = 0;
+      let lives = 3;
+      let level = 1;
+      const maxLevels = 4;
+
+      // حالة أزرار الإدخال
+      const input = {
+        right: false, // مفتاح R أو سهم يمين
+        left: false,  // مفتاح L أو سهم يسار
+        isPointerDown: false
+      };
+
+      // كائن المضرب (Paddle)
+      const paddle = {
+        w: 120,
+        baseW: 120,
+        h: 16,
+        x: 340,
+        y: 560,
+        speed: 9,
+        expandTimer: 0
+      };
+
+      // مصفوفة الكرات (لدعم ميزة تعدد الكرات)
+      let balls = [];
+
+      // مصفوفة الطوب، الجزيئات، والتعزيزات
+      let bricks = [];
+      let particles = [];
+      let powerUps = [];
+
+      // ألوان الطوب المتدرجة
+      const brickPalette = [
+        { main: '#f43f5e', glow: 'rgba(244, 63, 94, 0.45)' },  // وردي نيون
+        { main: '#f97316', glow: 'rgba(249, 115, 22, 0.45)' }, // برتقالي
+        { main: '#eab308', glow: 'rgba(234, 179, 8, 0.45)' },  // ذهبي
+        { main: '#10b981', glow: 'rgba(16, 185, 129, 0.45)' }, // زمردي
+        { main: '#00f0ff', glow: 'rgba(0, 240, 255, 0.45)' },  // سماوي سيان
+        { main: '#a855f7', glow: 'rgba(168, 85, 247, 0.45)' }  // بنفسجي
+      ];
+
+      // ضبط أبعاد الكانفاس لتتكيف بسلاسة مع أي شاشة
+      function resizeCanvas() {
+        const rect = container.getBoundingClientRect();
+        const prevWidth = width;
+        width = rect.width;
+        height = rect.height;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // تحديث أبعاد وموقع المضرب نسبياً
+        paddle.baseW = Math.max(78, Math.min(135, width * 0.19));
+        paddle.w = paddle.expandTimer > 0 ? paddle.baseW * 1.45 : paddle.baseW;
+        paddle.h = Math.max(13, height * 0.026);
+        paddle.y = height - paddle.h - 22;
+        paddle.speed = Math.max(6.5, width * 0.0135);
+
+        if (prevWidth > 0) {
+          paddle.x = (paddle.x / prevWidth) * width;
+        }
+        clampPaddle();
+
+        // إعادة تموضع الطوب عند تغيير حجم الشاشة
+        if (bricks.length > 0) {
+          layoutBricks();
+        }
+      }
+
+      function clampPaddle() {
+        if (paddle.x < 8) paddle.x = 8;
+        if (paddle.x + paddle.w > width - 8) paddle.x = width - paddle.w - 8;
+      }
+
+      // إنشاء كرة جديدة
+      function createBall(x, y, vx, vy, stuck = false) {
+        const baseSpeed = Math.max(4.6, Math.min(7.2, height * 0.0088)) + (level - 1) * 0.35;
+        return {
+          x: x ?? paddle.x + paddle.w / 2,
+          y: y ?? paddle.y - 10,
+          r: Math.max(7, Math.min(9.5, width * 0.013)),
+          vx: vx ?? (Math.random() > 0.5 ? 1 : -1) * (baseSpeed * 0.65),
+          vy: vy ?? -baseSpeed,
+          speed: baseSpeed,
+          stuck: stuck,
+          trail: []
+        };
+      }
+
+      function resetBallOnPaddle() {
+        paddle.expandTimer = 0;
+        paddle.w = paddle.baseW;
+        paddle.x = (width - paddle.w) / 2;
+        balls = [createBall(paddle.x + paddle.w / 2, paddle.y - 10, 0, 0, true)];
+        powerUps = [];
+      }
+
+      function launchStuckBalls() {
+        let launched = false;
+        balls.forEach(b => {
+          if (b.stuck) {
+            b.stuck = false;
+            const angle = (-Math.PI / 2) + (Math.random() * 0.5 - 0.25);
+            b.vx = Math.cos(angle) * b.speed;
+            b.vy = Math.sin(angle) * b.speed;
+            launched = true;
+          }
+        });
+        if (launched) playTone(520, 'triangle', 0.1, 0.14);
+      }
+
+      // بناء تصميم الطوب حسب المستوى
+      function buildLevel(lvl) {
+        bricks = [];
+        const rows = Math.min(4 + lvl, 8);
+        const cols = width < 500 ? 6 : 8;
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            // أنماط هندسية متنوعة لكل مستوى
+            if (lvl === 2 && (r + c) % 2 === 1 && r === rows - 1) continue;
+            if (lvl === 3 && (c === 0 || c === cols - 1) && r % 2 === 1) continue;
+            if (lvl === 4 && Math.abs(c - (cols - 1) / 2) + Math.abs(r - (rows - 1) / 2) > 4.5) continue;
+
+            // بعض القوالب تحتاج ضربتين أو ثلاث في المستويات المتقدمة
+            let maxHp = 1;
+            if (lvl >= 2 && r === 0) maxHp = 2;
+            if (lvl >= 3 && r === 1 && c % 2 === 0) maxHp = 2;
+            if (lvl >= 4 && r === 0 && (c === 3 || c === 4)) maxHp = 3;
+
+            const colorObj = brickPalette[(r + lvl - 1) % brickPalette.length];
+            bricks.push({
+              row: r,
+              col: c,
+              totalRows: rows,
+              totalCols: cols,
+              x: 0,
+              y: 0,
+              w: 0,
+              h: 0,
+              hp: maxHp,
+              maxHp: maxHp,
+              color: colorObj.main,
+              glow: colorObj.glow,
+              alive: true
+            });
+          }
+        }
+        layoutBricks();
+      }
+
+      function layoutBricks() {
+        const sideMargin = Math.max(14, width * 0.03);
+        const topOffset = Math.max(48, height * 0.08);
+        const gap = Math.max(6, width * 0.011);
+
+        bricks.forEach(b => {
+          const usableW = width - sideMargin * 2 - gap * (b.totalCols - 1);
+          b.w = usableW / b.totalCols;
+          b.h = Math.max(18, Math.min(26, height * 0.036));
+          b.x = sideMargin + b.col * (b.w + gap);
+          b.y = topOffset + b.row * (b.h + gap);
+        });
+      }
+
+      // تحديث واجهة الأرقام
+      function updateHUD() {
+        scoreVal.textContent = score;
+        levelVal.textContent = level;
+        livesVal.textContent = lives > 0 ? '❤️'.repeat(lives) : '💔';
+      }
+
+      // مؤثرات الجزيئات عند تحطم الطوب
+      function spawnParticles(x, y, color, count = 14) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const spd = 1.5 + Math.random() * 4;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * spd,
+            vy: Math.sin(angle) * spd,
+            size: 2.5 + Math.random() * 3.5,
+            color,
+            alpha: 1,
+            decay: 0.025 + Math.random() * 0.02
+          });
+        }
+      }
+
+      // إسقاط تعزيزات عشوائية من الطوب المحطم
+      function maybeSpawnPowerUp(x, y) {
+        if (Math.random() > 0.22) return; // نسبة 22%
+        const types = [
+          { type: 'EXPAND', label: '↔️', color: '#00f0ff' }, // توسيع المضرب
+          { type: 'MULTI',  label: '⚡', color: '#facc15' }, // كرات إضافية
+          { type: 'LIFE',   label: '❤️', color: '#f43f5e' }  // محاولة إضافية
+        ];
+        const chosen = types[Math.floor(Math.random() * types.length)];
+        powerUps.push({
+          x,
+          y,
+          r: 14,
+          vy: 2.6,
+          ...chosen
+        });
+      }
+
+      function applyPowerUp(p) {
+        playTone(780, 'sine', 0.16, 0.15);
+        score += 50;
+        if (p.type === 'EXPAND') {
+          paddle.expandTimer = 600; // ~10 ثوانٍ
+          paddle.w = Math.min(width * 0.34, paddle.baseW * 1.45);
+          clampPaddle();
+        } else if (p.type === 'MULTI') {
+          const ref = balls[0] || createBall();
+          if (balls.length < 5) {
+            balls.push(createBall(ref.x, ref.y, -ref.vx || 3, -Math.abs(ref.vy) || -5, false));
+            balls.push(createBall(ref.x, ref.y, (ref.vx || 3) * 0.8, -Math.abs(ref.vy) || -5, false));
+          }
+        } else if (p.type === 'LIFE') {
+          if (lives < 5) lives++;
+        }
+        updateHUD();
+      }
+
+      // بدء أو إعادة تشغيل اللعبة
+      function startNewGame() {
+        initAudio();
+        score = 0;
+        lives = 3;
+        level = 1;
+        particles = [];
+        powerUps = [];
+        updateHUD();
+        buildLevel(level);
+        resetBallOnPaddle();
+        gameState = 'PLAYING';
+        gameOverlay.classList.add('hidden');
+        pauseBtn.textContent = '⏸️';
+        // إطلاق الكرة تلقائياً بعد لحظة قصيرة ليكون اللعب فورياً وسلساً
+        setTimeout(() => {
+          if (gameState === 'PLAYING') launchStuckBalls();
+        }, 450);
+      }
+
+      function showOverlay(title, desc, btnText) {
+        overlayTitle.textContent = title;
+        overlayDesc.textContent = desc;
+        startBtn.textContent = btnText;
+        gameOverlay.classList.remove('hidden');
+      }
+
+      // حلقة التحديث الفيزيائي
+      function update() {
+        if (gameState !== 'PLAYING') return;
+
+        // 1. تحريك المضرب عبر لوحة المفاتيح (R لليمين، L لليسار) أو أزرار الشاشة
+        if (input.right) {
+          paddle.x += paddle.speed;
+        }
+        if (input.left) {
+          paddle.x -= paddle.speed;
+        }
+        clampPaddle();
+
+        // مؤقت توسيع المضرب
+        if (paddle.expandTimer > 0) {
+          paddle.expandTimer--;
+          if (paddle.expandTimer === 0) {
+            paddle.w = paddle.baseW;
+            clampPaddle();
+          }
+        }
+
+        // 2. تحديث الكرات
+        for (let i = balls.length - 1; i >= 0; i--) {
+          const b = balls[i];
+
+          if (b.stuck) {
+            b.x = paddle.x + paddle.w / 2;
+            b.y = paddle.y - b.r - 2;
+            continue;
+          }
+
+          // حفظ أثر الحركة للكرة
+          b.trail.push({ x: b.x, y: b.y });
+          if (b.trail.length > 7) b.trail.shift();
+
+          b.x += b.vx;
+          b.y += b.vy;
+
+          // الارتداد من الجدران الجانبية
+          if (b.x - b.r <= 0) {
+            b.x = b.r;
+            b.vx = Math.abs(b.vx);
+            playTone(320, 'sine', 0.05, 0.08);
+          } else if (b.x + b.r >= width) {
+            b.x = width - b.r;
+            b.vx = -Math.abs(b.vx);
+            playTone(320, 'sine', 0.05, 0.08);
+          }
+
+          // الارتداد من السقف
+          if (b.y - b.r <= 0) {
+            b.y = b.r;
+            b.vy = Math.abs(b.vy);
+            playTone(360, 'sine', 0.05, 0.08);
+          }
+
+          // التصادم مع المضرب مع زاوية ارتداد ذكية
+          if (
+            b.vy > 0 &&
+            b.y + b.r >= paddle.y &&
+            b.y - b.r <= paddle.y + paddle.h &&
+            b.x + b.r >= paddle.x &&
+            b.x - b.r <= paddle.x + paddle.w
+          ) {
+            const hitPoint = (b.x - (paddle.x + paddle.w / 2)) / (paddle.w / 2);
+            const clampedHit = Math.max(-0.92, Math.min(0.92, hitPoint));
+            const bounceAngle = clampedHit * (Math.PI / 3); // أقصى زاوية 60 درجة
+
+            b.speed = Math.min(b.speed * 1.012, 11);
+            b.vx = Math.sin(bounceAngle) * b.speed;
+            b.vy = -Math.cos(bounceAngle) * b.speed;
+            b.y = paddle.y - b.r - 1;
+            playTone(460, 'triangle', 0.07, 0.12);
+          }
+
+          // التصادم مع الطوب
+          for (let j = 0; j < bricks.length; j++) {
+            const br = bricks[j];
+            if (!br.alive) continue;
+
+            if (
+              b.x + b.r > br.x &&
+              b.x - b.r < br.x + br.w &&
+              b.y + b.r > br.y &&
+              b.y - b.r < br.y + br.h
+            ) {
+              // تحديد محور الارتداد بدقة
+              const overlapLeft = (b.x + b.r) - br.x;
+              const overlapRight = (br.x + br.w) - (b.x - b.r);
+              const overlapTop = (b.y + b.r) - br.y;
+              const overlapBottom = (br.y + br.h) - (b.y - b.r);
+              const minOverlapX = Math.min(overlapLeft, overlapRight);
+              const minOverlapY = Math.min(overlapTop, overlapBottom);
+
+              if (minOverlapX < minOverlapY) {
+                b.vx = -b.vx;
+              } else {
+                b.vy = -b.vy;
+              }
+
+              br.hp--;
+              if (br.hp <= 0) {
+                br.alive = false;
+                score += 10 * level;
+                spawnParticles(br.x + br.w / 2, br.y + br.h / 2, br.color, 15);
+                maybeSpawnPowerUp(br.x + br.w / 2, br.y + br.h / 2);
+                playTone(620 + (br.row * 30), 'sine', 0.08, 0.12);
+              } else {
+                score += 5;
+                spawnParticles(b.x, b.y, '#ffffff', 6);
+                playTone(420, 'square', 0.06, 0.09);
+              }
+              updateHUD();
+              break;
+            }
+          }
+
+          // سقوط الكرة أسفل الشاشة
+          if (b.y - b.r > height) {
+            balls.splice(i, 1);
+          }
+        }
+
+        // التحقق من فقدان جميع الكرات
+        if (balls.length === 0) {
+          lives--;
+          updateHUD();
+          playTone(170, 'sawtooth', 0.28, 0.16);
+          if (lives <= 0) {
+            gameState = 'GAMEOVER';
+            showOverlay(
+              'انتهت اللعبة!',
+              `لقد حققت ${score} نقطة في المستوى ${level}. هل تود المحاولة مجدداً؟`,
+              'العب مجدداً'
+            );
+            return;
+          } else {
+            resetBallOnPaddle();
+            setTimeout(() => {
+              if (gameState === 'PLAYING') launchStuckBalls();
+            }, 600);
+          }
+        }
+
+        // 3. تحديث التعزيزات الساقطة
+        for (let i = powerUps.length - 1; i >= 0; i--) {
+          const p = powerUps[i];
+          p.y += p.vy;
+
+          if (
+            p.y + p.r >= paddle.y &&
+            p.y - p.r <= paddle.y + paddle.h &&
+            p.x + p.r >= paddle.x &&
+            p.x - p.r <= paddle.x + paddle.w
+          ) {
+            applyPowerUp(p);
+            powerUps.splice(i, 1);
+            continue;
+          }
+
+          if (p.y - p.r > height) {
+            powerUps.splice(i, 1);
+          }
+        }
+
+        // 4. تحديث الجزيئات
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const pt = particles[i];
+          pt.x += pt.vx;
+          pt.y += pt.vy;
+          pt.alpha -= pt.decay;
+          if (pt.alpha <= 0) particles.splice(i, 1);
+        }
+
+        // 5. التحقق من اجتياز المستوى
+        const remainingBricks = bricks.filter(b => b.alive).length;
+        if (remainingBricks === 0) {
+          playTone(880, 'triangle', 0.3, 0.18);
+          if (level < maxLevels) {
+            level++;
+            score += 100;
+            updateHUD();
+            buildLevel(level);
+            resetBallOnPaddle();
+            setTimeout(() => {
+              if (gameState === 'PLAYING') launchStuckBalls();
+            }, 650);
+          } else {
+            gameState = 'VICTORY';
+            showOverlay(
+              'مبروك، لقد فزت! 🏆',
+              `أنهيت جميع المستويات بنجاح بمجموع ${score} نقطة!`,
+              'العب مجدداً'
+            );
+          }
+        }
+      }
+
+      // رسم عناصر اللعبة على الكانفاس
+      function draw() {
+        ctx.clearRect(0, 0, width, height);
+
+        // رسم شبكة خلفية خفيفة لإعطاء عمق بصري
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.025)';
+        ctx.lineWidth = 1;
+        const gridStep = 40;
+        for (let x = 0; x < width; x += gridStep) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, height);
+          ctx.stroke();
+        }
+        for (let y = 0; y < height; y += gridStep) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(width, y);
+          ctx.stroke();
+        }
+
+        // رسم الطوب
+        bricks.forEach(br => {
+          if (!br.alive) return;
+          ctx.save();
+          ctx.fillStyle = br.color;
+          ctx.shadowColor = br.glow;
+          ctx.shadowBlur = 10;
+
+          drawRoundedRect(ctx, br.x, br.y, br.w, br.h, 6);
+          ctx.fill();
+
+          // لمعة زجاجية علوية على كل قالب
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+          drawRoundedRect(ctx, br.x + 2, br.y + 2, br.w - 4, br.h * 0.36, 4);
+          ctx.fill();
+
+          // إظهار علامة للقوالب المقوّاة (أكثر من ضربة)
+          if (br.hp > 1) {
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.8;
+            drawRoundedRect(ctx, br.x + 1.5, br.y + 1.5, br.w - 3, br.h - 3, 5);
+            ctx.stroke();
+          }
+          ctx.restore();
+        });
+
+        // رسم التعزيزات الساقطة
+        powerUps.forEach(p => {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = p.color;
+          ctx.stroke();
+
+          ctx.font = '14px Cairo, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(p.label, p.x, p.y + 1);
+          ctx.restore();
+        });
+
+        // رسم المضرب
+        ctx.save();
+        const padGrad = ctx.createLinearGradient(paddle.x, paddle.y, paddle.x + paddle.w, paddle.y);
+        padGrad.addColorStop(0, '#3b82f6');
+        padGrad.addColorStop(0.5, '#00f0ff');
+        padGrad.addColorStop(1, '#3b82f6');
+
+        ctx.fillStyle = padGrad;
+        ctx.shadowColor = 'rgba(0, 240, 255, 0.55)';
+        ctx.shadowBlur = 14;
+        drawRoundedRect(ctx, paddle.x, paddle.y, paddle.w, paddle.h, paddle.h / 2);
+        ctx.fill();
+        ctx.restore();
+
+        // رسم الكرات وأثرها الضوئي
+        balls.forEach(b => {
+          // أثر الكرة
+          b.trail.forEach((pos, idx) => {
+            const ratio = (idx + 1) / b.trail.length;
+            ctx.beginPath();
+            ctx.arc(pos.x, pos.y, b.r * ratio * 0.75, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(0, 240, 255, ${ratio * 0.25})`;
+            ctx.fill();
+          });
+
+          // جسم الكرة
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.shadowColor = '#00f0ff';
+          ctx.shadowBlur = 14;
+          ctx.fill();
+          ctx.restore();
+        });
+
+        // رسم جزيئات الانفجار
+        particles.forEach(pt => {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, pt.alpha);
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+      }
+
+      // دالة مساعدة لرسم مستطيل بحواف دائرية
+      function drawRoundedRect(context, x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        context.beginPath();
+        context.moveTo(x + radius, y);
+        context.arcTo(x + w, y, x + w, y + h, radius);
+        context.arcTo(x + w, y + h, x, y + h, radius);
+        context.arcTo(x, y + h, x, y, radius);
+        context.arcTo(x, y, x + w, y, radius);
+        context.closePath();
+      }
+
+      // الحلقة الرئيسية للعبة
+      function gameLoop() {
+        update();
+        draw();
+        requestAnimationFrame(gameLoop);
+      }
+
+      // --- أحداث التحكم (لوحة المفاتيح + اللمس + الأزرار) ---
+
+      // 1. لوحة المفاتيح: R لليمين، L لليسار (مع دعم الأسهم كخيار إضافي)
+      window.addEventListener('keydown', (e) => {
+        const key = e.key.toLowerCase();
+        if (key === 'r' || e.key === 'ArrowRight') {
+          input.right = true;
+          btnRight.classList.add('active-press');
+          if (gameState === 'PLAYING') launchStuckBalls();
+        } else if (key === 'l' || e.key === 'ArrowLeft') {
+          input.left = true;
+          btnLeft.classList.add('active-press');
+          if (gameState === 'PLAYING') launchStuckBalls();
+        } else if (e.key === ' ' || e.key === 'Enter') {
+          if (gameState === 'PLAYING') launchStuckBalls();
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        const key = e.key.toLowerCase();
+        if (key === 'r' || e.key === 'ArrowRight') {
+          input.right = false;
+          btnRight.classList.remove('active-press');
+        } else if (key === 'l' || e.key === 'ArrowLeft') {
+          input.left = false;
+          btnLeft.classList.remove('active-press');
+        }
+      });
+
+      // 2. اللمس والسحب المباشر على منطقة اللعب (للتابلت والجوال)
+      function movePaddleToClientX(clientX) {
+        const rect = canvas.getBoundingClientRect();
+        const relX = clientX - rect.left;
+        paddle.x = relX - paddle.w / 2;
+        clampPaddle();
+      }
+
+      canvas.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        initAudio();
+        if (e.touches.length > 0) {
+          movePaddleToClientX(e.touches[0].clientX);
+          if (gameState === 'PLAYING') launchStuckBalls();
+        }
+      }, { passive: false });
+
+      canvas.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        if (gameState === 'PLAYING' && e.touches.length > 0) {
+          movePaddleToClientX(e.touches[0].clientX);
+        }
+      }, { passive: false });
+
+      // دعم السحب بالماوس أيضاً على الكانفاس
+      canvas.addEventListener('mousedown', (e) => {
+        initAudio();
+        input.isPointerDown = true;
+        movePaddleToClientX(e.clientX);
+        if (gameState === 'PLAYING') launchStuckBalls();
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (input.isPointerDown && gameState === 'PLAYING') {
+          movePaddleToClientX(e.clientX);
+        }
+      });
+
+      window.addEventListener('mouseup', () => {
+        input.isPointerDown = false;
+      });
+
+      // 3. أزرار اللمس السفلية (R / L)
+      function bindHoldButton(btn, direction) {
+        const press = (e) => {
+          e.preventDefault();
+          initAudio();
+          input[direction] = true;
+          btn.classList.add('active-press');
+          if (gameState === 'PLAYING') launchStuckBalls();
+        };
+        const release = (e) => {
+          e.preventDefault();
+          input[direction] = false;
+          btn.classList.remove('active-press');
+        };
+
+        btn.addEventListener('touchstart', press, { passive: false });
+        btn.addEventListener('touchend', release, { passive: false });
+        btn.addEventListener('touchcancel', release, { passive: false });
+        btn.addEventListener('mousedown', press);
+        btn.addEventListener('mouseup', release);
+        btn.addEventListener('mouseleave', release);
+      }
+
+      bindHoldButton(btnRight, 'right');
+      bindHoldButton(btnLeft, 'left');
+
+      // 4. أزرار الواجهة (بدء اللعب، الصوت، الإيقاف المؤقت)
+      startBtn.addEventListener('click', startNewGame);
+
+      soundBtn.addEventListener('click', () => {
+        isMuted = !isMuted;
+        soundBtn.textContent = isMuted ? '🔇' : '🔊';
+      });
+
+      pauseBtn.addEventListener('click', () => {
+        if (gameState === 'PLAYING') {
+          gameState = 'PAUSED';
+          pauseBtn.textContent = '▶️';
+          showOverlay('اللعبة متوقفة مؤقتاً', 'اضغط على زر الاستمرار للمتابعة', 'استمرار');
+          startBtn.onclick = () => {
+            gameState = 'PLAYING';
+            pauseBtn.textContent = '⏸️';
+            gameOverlay.classList.add('hidden');
+            startBtn.onclick = startNewGame;
+          };
+        } else if (gameState === 'PAUSED') {
+          gameState = 'PLAYING';
+          pauseBtn.textContent = '⏸️';
+          gameOverlay.classList.add('hidden');
+          startBtn.onclick = startNewGame;
+        }
+      });
+
+      // التهيئة عند تحميل الصفحة وعند تغيير حجم الشاشة
+      window.addEventListener('resize', resizeCanvas);
+      window.onload = function () {
+        resizeCanvas();
+        buildLevel(1);
+        resetBallOnPaddle();
+        updateHUD();
+        gameLoop();
+      };
+    })();
+  </script>
+</body>
+</html>
